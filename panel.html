@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Panel · Encuesta de evaluación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#0e1a33;--mut:#55627a;--line:#dde3ee;--pri:#2152e0;--prisoft:#e8eeff;--ok:#0f8a4f;--okbg:#e2f6ea;--no:#c22727;--nobg:#fdeaea;--am:#8a5a00;--ambg:#fff3dc;--gr:#55627a;--grbg:#eef1f6;--shadow:0 10px 30px rgba(20,33,58,.10)}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1328;--card:#111c38;--ink:#eef2fa;--mut:#a9b6ce;--line:#22305c;--pri:#7fa2ff;--prisoft:#16234a;--ok:#4ade80;--okbg:#12351f;--no:#ff8a8a;--nobg:#3d1717;--am:#fcd34d;--ambg:#3a2d0c;--gr:#c3cee0;--grbg:#242e42;--shadow:0 10px 30px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.top{background:#0e1a33;color:#fff;border-radius:22px;padding:18px 20px;box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top small{display:block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#b9ccf3}
+.top h1{font-size:22px;margin-top:4px}
+.top button{border:1px solid #3b4f80;background:transparent;color:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:20px;margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}
+.kpi{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:16px}
+.kpi b{display:block;font:700 30px "Space Grotesk",Inter,sans-serif;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut);font-weight:600}
+.acc{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.acc .txt{flex:1;min-width:240px}
+.btn{min-height:52px;border:0;border-radius:14px;padding:12px 20px;font:inherit;font-size:16px;font-weight:700;color:#fff;background:#0f8a4f;cursor:pointer}
+.btn.sec{background:transparent;color:var(--pri);border:2px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+input.tx{width:100%;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;padding:12px 14px;margin:10px 0}
+input.tx:focus{outline:none;border-color:var(--pri)}
+button:focus-visible,input:focus-visible{outline:4px solid #93b4ff;outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}
+.err{color:var(--no);font-weight:600;margin-top:8px}
+.msg{border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:600}
+.msg.ok{background:var(--okbg);color:var(--ok)}.msg.no{background:var(--nobg);color:var(--no)}.msg.am{background:var(--ambg);color:var(--am)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:8px 8px;border-bottom:2px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.t-respondida{background:var(--okbg);color:var(--ok)}.t-recordada,.t-enviada{background:var(--prisoft);color:var(--pri)}.t-por{background:var(--ambg);color:var(--am)}.t-borrador,.t-excluida{background:var(--grbg);color:var(--gr)}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.filtros button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.filtros button.on{border-color:var(--pri);background:var(--prisoft);color:var(--pri)}
+.scroll{overflow-x:auto}
+@media (max-width:640px){.oc{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+<script>
+// ── Única configuración: dirección del servicio (mismo workflow de la encuesta) ──
+const API = window.ENCUESTA_API || 'https://n8n.legaltech.com.ve/webhook/encuesta';
+// ─────────────────────────────────────────────────────────────────────────────
+const $ = (s) => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v === false || v == null) continue; if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v); }
+  kids.flat().forEach((c) => { if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+  return el;
+}
+const fecha = (ts) => { if (!ts) return ''; const d = new Date(ts); return isNaN(d) ? String(ts) : d.toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const S = { clave: '', d: null, cargando: false, error: '', msg: null, filtro: 'todas', enviando: false, bloqueo: 0 };
+try { S.clave = sessionStorage.getItem('enc-panel') || ''; } catch (e) { /* nada */ }
+
+async function llamar(accion) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: new URLSearchParams({ accion, clave: S.clave }), cache: 'no-store' });
+  let d = null; try { d = await r.json(); } catch (e) { d = null; }
+  return { status: r.status, d };
+}
+async function cargar() {
+  S.cargando = true; render();
+  try {
+    const { status, d } = await llamar('panel');
+    S.cargando = false;
+    if (status === 401 || (d && d.motivo === 'clave')) { S.clave = ''; try { sessionStorage.removeItem('enc-panel'); } catch (e) { /* nada */ } S.error = 'Clave incorrecta.'; S.d = null; render(); return; }
+    if (!d || !d.ok) { S.error = d && d.motivo === 'sin_configurar' ? 'Falta configurar la clave en el nodo "Verificar clave" de n8n.' : 'No se pudo cargar el panel. Revise que el workflow esté activo.'; render(); return; }
+    S.d = d; S.error = ''; render();
+  } catch (e) { S.cargando = false; S.error = 'Sin conexión con n8n.'; render(); }
+}
+async function invitar() {
+  const n = S.d ? S.d.resumen.por_enviar : 0;
+  if (!n) return;
+  if (!confirm(`¿Enviar ahora ${Math.min(n, S.d.lote)} invitación(es) por correo?`)) return;
+  S.enviando = true; S.msg = null; render();
+  try {
+    const { d } = await llamar('invitar');
+    if (d && d.ok) { S.msg = ['ok', `Enviando ${Math.min(n, S.d.lote)} invitación(es)… La lista se actualiza en unos segundos.`]; S.bloqueo = Date.now() + 60000; setTimeout(cargar, 12000); setTimeout(cargar, 30000); }
+    else if (d && d.motivo === 'espere') S.msg = ['am', `Ya hay un envío en curso. Intente de nuevo en ${d.segundos} segundos.`];
+    else S.msg = ['no', 'No se pudo iniciar el envío.'];
+  } catch (e) { S.msg = ['no', 'Sin conexión con n8n.']; }
+  S.enviando = false; render();
+  setTimeout(render, 61000);
+}
+
+function login() {
+  const inp = h('input', { class: 'tx', type: 'password', autocomplete: 'current-password', placeholder: 'Clave del panel', 'aria-label': 'Clave del panel' });
+  const go = (e) => { e.preventDefault(); S.clave = inp.value.trim(); if (!S.clave) return; try { sessionStorage.setItem('enc-panel', S.clave); } catch (er) { /* nada */ } S.error = ''; cargar(); };
+  setTimeout(() => inp.focus(), 0);
+  return h('form', { class: 'card', onsubmit: go, style: 'max-width:420px;margin:40px auto 0' }, h('h2', {}, 'Panel de la encuesta'), h('p', { class: 'mut' }, 'Ingrese la clave para ver los envíos y enviar invitaciones.'), inp, h('button', { class: 'btn', type: 'submit', style: 'width:100%' }, 'Entrar'), S.error ? h('div', { class: 'err', role: 'alert' }, S.error) : null);
+}
+const ESTADOS = { respondida: 'Respondida', recordada: 'Recordatorio enviado', enviada: 'Invitación enviada', por: 'Por enviar', borrador: 'Sin activar', excluida: 'Excluida' };
+function panel() {
+  const d = S.d, r = d.resumen;
+  const bloqueado = Date.now() < S.bloqueo;
+  const kpis = h('div', { class: 'kpis' },
+    [['Destinatarios activos', r.activos], ['Por enviar', r.por_enviar], ['Invitaciones enviadas', r.enviadas], ['Respondidas', r.respondidas], ['Tasa de respuesta', r.enviadas ? Math.round((r.respondidas / r.enviadas) * 100) + '%' : '—']]
+      .map(([t, v]) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, t))));
+  const accion = h('div', { class: 'card' }, h('div', { class: 'acc' },
+    h('div', { class: 'txt' }, h('h2', {}, r.por_enviar ? `${r.por_enviar} invitación(es) pendiente(s)` : 'No hay invitaciones pendientes'),
+      h('p', { class: 'mut', style: 'margin:4px 0 0' }, r.por_enviar ? `Se envían a las filas con activo = SI que aún no la recibieron (máximo ${d.lote} por envío). También salen solas cada hora, lun-vie 8:00 a 18:00.` : `Agregue filas en la pestaña Destinatarios y escriba SI en la columna activo.${r.borrador ? ` Hay ${r.borrador} fila(s) sin activar.` : ''}`)),
+    h('button', { class: 'btn', type: 'button', disabled: !r.por_enviar || S.enviando || bloqueado, onclick: invitar }, S.enviando ? 'Enviando…' : bloqueado ? 'Envío en curso…' : `Enviar invitaciones${r.por_enviar ? ` (${Math.min(r.por_enviar, d.lote)})` : ''}`),
+    h('button', { class: 'btn sec', type: 'button', onclick: cargar, disabled: S.cargando }, S.cargando ? 'Actualizando…' : 'Actualizar')),
+    S.msg ? h('div', { class: 'msg ' + S.msg[0], role: 'status' }, S.msg[1]) : null);
+  const cuenta = (e) => d.filas.filter((f) => f.estado === e).length;
+  const filtros = h('div', { class: 'filtros', role: 'group', 'aria-label': 'Filtrar por estado' },
+    [['todas', `Todas (${d.filas.length})`], ...Object.keys(ESTADOS).filter((e) => cuenta(e)).map((e) => [e, `${ESTADOS[e]} (${cuenta(e)})`])]
+      .map(([k, t]) => h('button', { type: 'button', class: S.filtro === k ? 'on' : '', 'aria-pressed': String(S.filtro === k), onclick: () => { S.filtro = k; render(); } }, t)));
+  const filas = d.filas.filter((f) => S.filtro === 'todas' || f.estado === S.filtro);
+  const tabla = h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Destinatario'), h('th', {}, 'Administradora'), h('th', {}, 'Estado'), h('th', { class: 'oc' }, 'Invitación'), h('th', { class: 'oc' }, 'Respuesta'))),
+    h('tbody', {}, filas.length ? filas.map((f) => h('tr', {}, h('td', {}, h('div', { style: 'font-weight:600' }, f.nombre || '—'), h('div', { class: 'mut' }, `${f.id}${f.cargo ? ' · ' + f.cargo : ''}`)), h('td', {}, f.administradora || '—'), h('td', {}, h('span', { class: 'tag t-' + f.estado }, ESTADOS[f.estado])), h('td', { class: 'oc' }, fecha(f.enviado_ts)), h('td', { class: 'oc' }, fecha(f.respondido_ts))))
+      : h('tr', {}, h('td', { colspan: '5', class: 'mut' }, 'Sin registros.')))));
+  return [kpis, accion, h('div', { class: 'card' }, h('h2', { style: 'font-size:18px' }, 'Destinatarios'), filtros, tabla, h('p', { class: 'mut', style: 'margin-top:10px' }, `Actualizado: ${fecha(d.ahora)} · Las respuestas completas están en la pestaña Respuestas de la hoja.`))];
+}
+function render() {
+  const top = h('div', { class: 'top' }, h('div', {}, h('small', {}, 'Dra. María Alejandra Parra'), h('h1', {}, 'Encuesta de evaluación · Panel')),
+    S.clave && S.d ? h('button', { type: 'button', onclick: () => { S.clave = ''; S.d = null; try { sessionStorage.removeItem('enc-panel'); } catch (e) { /* nada */ } render(); } }, 'Salir') : null);
+  let cuerpo;
+  if (!S.clave) cuerpo = [login()];
+  else if (!S.d) cuerpo = [h('div', { class: 'card' }, S.error ? [h('div', { class: 'err', role: 'alert' }, S.error), h('button', { class: 'btn sec', type: 'button', style: 'margin-top:12px', onclick: cargar }, 'Reintentar')] : h('p', { class: 'mut' }, 'Cargando…'))];
+  else cuerpo = panel();
+  $('#app').replaceChildren(top, ...cuerpo);
+}
+render(); if (S.clave) cargar();
+</script>
+</body>
+</html>
